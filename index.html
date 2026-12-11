@@ -213,6 +213,24 @@
         color: var(--accent-coral);
       }
 
+      .time-bonus-text {
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: var(--accent-amber);
+        opacity: 0;
+        transform: translateY(3px);
+        transition: opacity 180ms ease, transform 180ms var(--ease-out-snappy);
+      }
+
+      .time-bonus-text.is-penalty {
+        color: var(--accent-coral);
+      }
+
+      .time-bonus-text.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
       .hud-value {
         font-size: 2rem;
         font-weight: 700;
@@ -455,6 +473,110 @@
         transform: scale(0.97);
       }
 
+      /* Combo & Screen Effects */
+      .board-stage {
+        transition: transform 180ms var(--ease-out-snappy),
+          box-shadow 220ms var(--ease-out-snappy),
+          background-color 220ms ease;
+      }
+
+      .board-stage.is-fever-board {
+        box-shadow: inset 0 0 0 2px #e4c078;
+      }
+
+      .board-stage.is-combo-flash {
+        animation: comboStagePop 220ms var(--ease-out-snappy);
+      }
+
+      .board-stage.is-bomb-shake {
+        animation: bombStageShake 220ms ease-out;
+      }
+
+      @keyframes comboStagePop {
+        0% {
+          transform: scale(1);
+        }
+        45% {
+          transform: scale(1.012);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes bombStageShake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-6px);
+        }
+        45% {
+          transform: translateX(5px);
+        }
+        70% {
+          transform: translateX(-3px);
+        }
+        90% {
+          transform: translateX(2px);
+        }
+      }
+
+      .combo-callout {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        z-index: 6;
+        transform: translate(-50%, -6px) scale(0.95);
+        font-size: 0.9375rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+        color: var(--accent-amber);
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+        opacity: 0;
+        pointer-events: none;
+        white-space: nowrap;
+        transition: transform 200ms var(--ease-out-snappy), opacity 200ms ease-out;
+      }
+
+      .combo-callout.is-visible {
+        transform: translate(-50%, 0) scale(1);
+        opacity: 1;
+      }
+
+      .combo-callout.is-fever {
+        color: var(--accent-coral);
+        font-size: 1rem;
+      }
+
+      .combo-status-line {
+        margin-top: 10px;
+        min-height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .combo-active-label {
+        color: var(--accent-amber);
+        font-weight: 700;
+      }
+
+      .combo-active-label.is-fever {
+        color: var(--accent-coral);
+      }
+
+      .hit-float {
+        white-space: nowrap;
+      }
+
       .board-legend {
         margin-top: 14px;
         display: flex;
@@ -672,6 +794,48 @@
         cursor: not-allowed;
       }
 
+      .difficulty-group {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        padding: 4px;
+        border-radius: var(--radius-control);
+        background-color: var(--bg-board);
+        border: 1px solid var(--border-hairline);
+      }
+
+      .difficulty-btn {
+        min-height: 44px;
+        padding: 8px 6px;
+        border: 0;
+        border-radius: 9px;
+        background-color: transparent;
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 150ms var(--ease-out-snappy),
+          color 150ms var(--ease-out-snappy),
+          box-shadow 150ms var(--ease-out-snappy);
+      }
+
+      .difficulty-btn:hover:not(:disabled) {
+        color: var(--text-primary);
+      }
+
+      .difficulty-btn.is-active {
+        background-color: var(--bg-surface);
+        color: var(--accent-coral);
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(36, 41, 56, 0.08);
+      }
+
+      .difficulty-btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
       .action-row {
         display: flex;
         gap: 10px;
@@ -853,8 +1017,11 @@
         .btn-primary,
         .btn-secondary,
         .sound-toggle,
-        .time-progress-fill {
+        .time-progress-fill,
+        .board-stage,
+        .combo-callout {
           transition: none;
+          animation: none;
         }
       }
     </style>
@@ -870,7 +1037,7 @@
             <span class="rule-sep" aria-hidden="true">·</span>
             <span>30초 제한</span>
             <span class="rule-sep" aria-hidden="true">·</span>
-            <span>0.8초 간격 등장</span>
+            <span id="ruleIntervalText">0.8초 간격 등장</span>
             <span class="rule-sep" aria-hidden="true">·</span>
             <span>Top 3 브라우저 저장</span>
           </div>
@@ -905,6 +1072,7 @@
                   <span class="hud-label">
                     <span>남은 시간</span>
                     <span class="time-urgent-text" id="timeUrgentText" hidden>종료 임박</span>
+                    <span class="time-bonus-text" id="timeBonusText" aria-hidden="true">+1초</span>
                   </span>
                   <div class="hud-value" id="timeDisplay">30<span class="hud-unit">초</span></div>
                 </div>
@@ -920,9 +1088,14 @@
               <div class="time-progress-track" aria-hidden="true">
                 <div class="time-progress-fill" id="timeProgressFill"></div>
               </div>
+              <div class="combo-status-line" aria-live="polite">
+                <span id="comboStatusText">연속으로 두더지를 잡으면 보너스 점수가 붙습니다</span>
+                <span id="comboRuleHint">3연속 +1 · 5연속 +2</span>
+              </div>
             </div>
 
-            <div class="board-stage">
+            <div class="board-stage" id="boardStage">
+              <div class="combo-callout" id="comboCallout" aria-hidden="true"></div>
               <div class="holes-grid" id="holesGrid" role="group" aria-label="9개의 두더지 구멍"></div>
 
               <div class="board-overlay" id="boardOverlay" aria-hidden="true">
@@ -943,13 +1116,13 @@
               <span class="legend-item">
                 <span class="legend-swatch is-golden" aria-hidden="true"></span>
                 <span>황금 두더지</span>
-                <span class="legend-points is-golden">+2점</span>
+                <span class="legend-points is-golden">+2점 · +1초</span>
               </span>
               <span class="rule-sep" aria-hidden="true">·</span>
               <span class="legend-item">
                 <span class="legend-swatch is-bomb" aria-hidden="true"></span>
                 <span>폭탄 두더지</span>
-                <span class="legend-points is-bomb">-1점</span>
+                <span class="legend-points is-bomb">-1점 · -1초</span>
               </span>
             </div>
           </section>
@@ -971,6 +1144,38 @@
                   placeholder="예: 민지, 두더지왕"
                   autocomplete="nickname"
                 />
+
+                <div class="field-label">
+                  <span>난이도</span>
+                  <span class="field-hint" id="difficultyHint">노멀 · 0.8초마다 등장</span>
+                </div>
+                <div class="difficulty-group" id="difficultyGroup" role="group" aria-label="난이도 선택">
+                  <button
+                    type="button"
+                    class="difficulty-btn"
+                    data-difficulty="easy"
+                    aria-pressed="false"
+                  >
+                    이지(1초)
+                  </button>
+                  <button
+                    type="button"
+                    class="difficulty-btn is-active"
+                    data-difficulty="normal"
+                    aria-pressed="true"
+                  >
+                    노멀(0.8초)
+                  </button>
+                  <button
+                    type="button"
+                    class="difficulty-btn"
+                    data-difficulty="hard"
+                    aria-pressed="false"
+                  >
+                    하드(0.6초)
+                  </button>
+                </div>
+
                 <div class="action-row">
                   <button type="submit" class="btn-primary" id="startBtn">게임 시작</button>
                 </div>
@@ -1008,13 +1213,17 @@
         'use strict';
 
         var GAME_DURATION_SEC = 30;
-        var MOLE_INTERVAL_MS = 800;
-        var MOLE_VISIBLE_MS = 720;
         var HOLE_COUNT = 9;
         var MAX_RANKINGS = 3;
         var DEFAULT_NICKNAME = '플레이어';
 
-        var GOLDEN_CHANCE = 0.16;
+        var DIFFICULTY_PRESETS = {
+          easy: { label: '이지', shortLabel: '1초', intervalMs: 1000, visibleMs: 900 },
+          normal: { label: '노멀', shortLabel: '0.8초', intervalMs: 800, visibleMs: 720 },
+          hard: { label: '하드', shortLabel: '0.6초', intervalMs: 600, visibleMs: 530 },
+        };
+
+        var GOLDEN_CHANCE = 0.08;
         var BOMB_CHANCE = 0.16;
 
         var STORAGE_KEYS = {
@@ -1022,6 +1231,7 @@
           RANKINGS: 'mole_game_rankings',
           NICKNAME: 'mole_game_nickname',
           MUTED: 'mole_game_muted',
+          DIFFICULTY: 'mole_game_difficulty',
         };
 
         var state = {
@@ -1031,11 +1241,14 @@
           bestScore: 0,
           rankings: [],
           nickname: '',
+          difficulty: 'normal', // 'easy' | 'normal' | 'hard'
           muted: false,
           activeHoleIndex: -1,
           activeMoleType: 'normal', // 'normal' | 'golden' | 'bomb'
           lastHoleIndex: -1,
           hitLocked: false,
+          combo: 0,
+          maxCombo: 0,
           confirmingReset: false,
         };
 
@@ -1043,13 +1256,19 @@
           countdown: null,
           spawn: null,
           hideMole: null,
+          comboCallout: null,
+          timeBonus: null,
           resetConfirm: null,
         };
 
         // DOM references
         var timeDisplay = document.getElementById('timeDisplay');
         var timeUrgentText = document.getElementById('timeUrgentText');
+        var timeBonusText = document.getElementById('timeBonusText');
         var timeProgressFill = document.getElementById('timeProgressFill');
+        var comboStatusText = document.getElementById('comboStatusText');
+        var boardStage = document.getElementById('boardStage');
+        var comboCallout = document.getElementById('comboCallout');
         var scoreDisplay = document.getElementById('scoreDisplay');
         var bestScoreDisplay = document.getElementById('bestScoreDisplay');
         var holesGrid = document.getElementById('holesGrid');
@@ -1061,6 +1280,9 @@
         var gameControlForm = document.getElementById('gameControlForm');
         var nicknameInput = document.getElementById('nicknameInput');
         var nicknameStatusHint = document.getElementById('nicknameStatusHint');
+        var difficultyHint = document.getElementById('difficultyHint');
+        var difficultyButtons = document.querySelectorAll('.difficulty-btn');
+        var ruleIntervalText = document.getElementById('ruleIntervalText');
         var startBtn = document.getElementById('startBtn');
         var rankingList = document.getElementById('rankingList');
         var rankingEmpty = document.getElementById('rankingEmpty');
@@ -1131,6 +1353,9 @@
 
           state.nickname = readStorage(STORAGE_KEYS.NICKNAME, '');
           state.muted = readStorage(STORAGE_KEYS.MUTED, 'false') === 'true';
+
+          var savedDifficulty = readStorage(STORAGE_KEYS.DIFFICULTY, 'normal');
+          state.difficulty = DIFFICULTY_PRESETS[savedDifficulty] ? savedDifficulty : 'normal';
         }
 
         // Descending score sort; earlier achiever retains rank on exact tie
@@ -1192,15 +1417,19 @@
           }
         }
 
-        function playHitSound() {
-          playTone(520, 780, 0.09, 'triangle', 0.14, 0);
-          playTone(784, 988, 0.11, 'sine', 0.1, 0.04);
+        function playHitSound(comboCount) {
+          var step = Math.min(Math.max((comboCount || 1) - 1, 0), 7);
+          var pitchMult = Math.pow(1.045, step);
+          playTone(520 * pitchMult, 780 * pitchMult, 0.09, 'triangle', 0.14, 0);
+          playTone(784 * pitchMult, 988 * pitchMult, 0.11, 'sine', 0.1, 0.04);
         }
 
-        function playGoldenHitSound() {
-          playTone(659.25, 880, 0.09, 'triangle', 0.14, 0);
-          playTone(987.77, 1318.5, 0.13, 'sine', 0.12, 0.05);
-          playTone(1318.5, 1567.98, 0.14, 'sine', 0.09, 0.11);
+        function playGoldenHitSound(comboCount) {
+          var step = Math.min(Math.max((comboCount || 1) - 1, 0), 7);
+          var pitchMult = Math.pow(1.035, step);
+          playTone(659.25 * pitchMult, 880 * pitchMult, 0.09, 'triangle', 0.14, 0);
+          playTone(987.77 * pitchMult, 1318.5 * pitchMult, 0.13, 'sine', 0.12, 0.05);
+          playTone(1318.5 * pitchMult, 1567.98 * pitchMult, 0.14, 'sine', 0.09, 0.11);
         }
 
         function playBombHitSound() {
@@ -1375,6 +1604,48 @@
           }
         }
 
+        function getComboBonus(comboCount) {
+          if (comboCount >= 5) return 2;
+          if (comboCount >= 3) return 1;
+          return 0;
+        }
+
+        function resetCombo() {
+          if (state.combo !== 0) {
+            state.combo = 0;
+            renderComboEffects();
+          }
+        }
+
+        function triggerBoardEffect(effectClass) {
+          if (!boardStage) return;
+          boardStage.classList.remove('is-combo-flash', 'is-bomb-shake');
+          void boardStage.offsetWidth;
+          boardStage.classList.add(effectClass);
+        }
+
+        function showComboCallout(comboCount, bonusPoints) {
+          if (!comboCallout) return;
+          if (timers.comboCallout !== null) {
+            window.clearTimeout(timers.comboCallout);
+            timers.comboCallout = null;
+          }
+
+          if (bonusPoints > 0) {
+            comboCallout.textContent = comboCount + '연속 콤보! 보너스 +' + bonusPoints + '점';
+          } else {
+            comboCallout.textContent = comboCount + '연속 콤보!';
+          }
+
+          comboCallout.classList.toggle('is-fever', comboCount >= 5);
+          comboCallout.classList.add('is-visible');
+
+          timers.comboCallout = window.setTimeout(function () {
+            comboCallout.classList.remove('is-visible');
+            timers.comboCallout = null;
+          }, 760);
+        }
+
         function hideActiveMole() {
           if (timers.hideMole !== null) {
             window.clearTimeout(timers.hideMole);
@@ -1417,13 +1688,23 @@
           return 'normal';
         }
 
+        function getActivePreset() {
+          return DIFFICULTY_PRESETS[state.difficulty] || DIFFICULTY_PRESETS.normal;
+        }
+
         function spawnMole() {
           if (state.status !== 'PLAYING') return;
+
+          // Letting a normal/golden mole escape breaks the active streak; avoiding a bomb does not
+          if (state.activeHoleIndex >= 0 && !state.hitLocked && state.activeMoleType !== 'bomb') {
+            resetCombo();
+          }
 
           hideActiveMole();
 
           var nextIndex = pickNextHoleIndex();
           var moleType = pickMoleType();
+          var preset = getActivePreset();
           state.activeHoleIndex = nextIndex;
           state.activeMoleType = moleType;
           state.hitLocked = false;
@@ -1437,9 +1718,12 @@
 
           timers.hideMole = window.setTimeout(function () {
             if (state.activeHoleIndex === nextIndex && !state.hitLocked) {
+              if (state.activeMoleType !== 'bomb') {
+                resetCombo();
+              }
               hideActiveMole();
             }
-          }, MOLE_VISIBLE_MS);
+          }, preset.visibleMs);
         }
 
         function handleHoleTrigger(index) {
@@ -1453,28 +1737,57 @@
             var moleType = state.activeMoleType;
             var floatEl = holeEl.querySelector('.hit-float');
 
-            if (floatEl) {
-              floatEl.classList.remove('is-golden', 'is-bomb');
-              if (moleType === 'golden') {
-                floatEl.textContent = '+2';
-                floatEl.classList.add('is-golden');
-              } else if (moleType === 'bomb') {
-                floatEl.textContent = '-1';
-                floatEl.classList.add('is-bomb');
-              } else {
-                floatEl.textContent = '+1';
-              }
-            }
-
-            if (moleType === 'golden') {
-              state.score += 2;
-              playGoldenHitSound();
-            } else if (moleType === 'bomb') {
+            if (moleType === 'bomb') {
               state.score = Math.max(0, state.score - 1);
+              state.timeLeft = Math.max(0, state.timeLeft - 1);
+              resetCombo();
+              showTimeBonusIndicator('-1초', true);
               playBombHitSound();
+              triggerBoardEffect('is-bomb-shake');
+
+              if (floatEl) {
+                floatEl.classList.remove('is-golden', 'is-bomb');
+                floatEl.textContent = '-1 · -1초';
+                floatEl.classList.add('is-bomb');
+              }
             } else {
-              state.score += 1;
-              playHitSound();
+              state.combo += 1;
+              if (state.combo > state.maxCombo) {
+                state.maxCombo = state.combo;
+              }
+
+              var basePoints = moleType === 'golden' ? 2 : 1;
+              var comboBonus = getComboBonus(state.combo);
+              var totalGain = basePoints + comboBonus;
+              state.score += totalGain;
+
+              if (moleType === 'golden') {
+                state.timeLeft += 1;
+                showTimeBonusIndicator('+1초', false);
+                playGoldenHitSound(state.combo);
+              } else {
+                playHitSound(state.combo);
+              }
+
+              if (state.combo >= 3) {
+                triggerBoardEffect('is-combo-flash');
+                showComboCallout(state.combo, comboBonus);
+              } else if (state.combo >= 2) {
+                showComboCallout(state.combo, 0);
+              }
+
+              if (floatEl) {
+                floatEl.classList.remove('is-golden', 'is-bomb');
+                if (moleType === 'golden') {
+                  floatEl.textContent =
+                    comboBonus > 0 ? '+' + totalGain + ' · +1초' : '+2 · +1초';
+                } else {
+                  floatEl.textContent = comboBonus > 0 ? '+' + totalGain + ' (콤보)' : '+' + totalGain;
+                }
+                if (moleType === 'golden' || comboBonus > 0) {
+                  floatEl.classList.add('is-golden');
+                }
+              }
             }
 
             holeEl.classList.add('is-hit', 'show-score-pop');
@@ -1489,7 +1802,11 @@
             }, 170);
 
             renderHud();
+            if (state.timeLeft <= 0) {
+              finishGame();
+            }
           } else {
+            resetCombo();
             playMissSound();
           }
         }
@@ -1499,9 +1816,41 @@
           return trimmed || DEFAULT_NICKNAME;
         }
 
+        function showTimeBonusIndicator(labelText, isPenalty) {
+          if (!timeBonusText) return;
+          if (timers.timeBonus !== null) {
+            window.clearTimeout(timers.timeBonus);
+            timers.timeBonus = null;
+          }
+          timeBonusText.textContent = labelText || '+1초';
+          timeBonusText.classList.toggle('is-penalty', Boolean(isPenalty));
+          timeBonusText.classList.add('is-visible');
+          timers.timeBonus = window.setTimeout(function () {
+            timeBonusText.classList.remove('is-visible');
+            timers.timeBonus = null;
+          }, 850);
+        }
+
         function startGame() {
           clearAllTimers();
           hideActiveMole();
+          if (timers.comboCallout !== null) {
+            window.clearTimeout(timers.comboCallout);
+            timers.comboCallout = null;
+          }
+          if (timers.timeBonus !== null) {
+            window.clearTimeout(timers.timeBonus);
+            timers.timeBonus = null;
+          }
+          if (timeBonusText) {
+            timeBonusText.classList.remove('is-visible');
+          }
+          if (comboCallout) {
+            comboCallout.classList.remove('is-visible', 'is-fever');
+          }
+          if (boardStage) {
+            boardStage.classList.remove('is-fever-board', 'is-combo-flash', 'is-bomb-shake');
+          }
 
           // Persist current nickname input
           state.nickname = nicknameInput.value.trim();
@@ -1510,6 +1859,8 @@
           state.status = 'PLAYING';
           state.timeLeft = GAME_DURATION_SEC;
           state.score = 0;
+          state.combo = 0;
+          state.maxCombo = 0;
           state.lastHoleIndex = -1;
           state.hitLocked = false;
 
@@ -1519,9 +1870,10 @@
           renderAll();
           playStartSound();
 
-          // First mole appears right away, then strictly every 0.8s (800ms)
+          // First mole appears right away, then strictly at the selected difficulty interval
+          var preset = getActivePreset();
           spawnMole();
-          timers.spawn = window.setInterval(spawnMole, MOLE_INTERVAL_MS);
+          timers.spawn = window.setInterval(spawnMole, preset.intervalMs);
 
           timers.countdown = window.setInterval(function () {
             state.timeLeft -= 1;
@@ -1538,6 +1890,20 @@
         function finishGame() {
           clearAllTimers();
           hideActiveMole();
+          if (timers.comboCallout !== null) {
+            window.clearTimeout(timers.comboCallout);
+            timers.comboCallout = null;
+          }
+          if (timers.timeBonus !== null) {
+            window.clearTimeout(timers.timeBonus);
+            timers.timeBonus = null;
+          }
+          if (timeBonusText) {
+            timeBonusText.classList.remove('is-visible');
+          }
+          if (comboCallout) {
+            comboCallout.classList.remove('is-visible', 'is-fever');
+          }
           state.status = 'FINISHED';
 
           var playerNickname = getEffectiveNickname();
@@ -1575,19 +1941,50 @@
             return entry.nickname === playerNickname && entry.score === state.score;
           });
 
+          var comboSummary = state.maxCombo >= 3 ? ' (최대 ' + state.maxCombo + '연속 콤보)' : '';
+
           if (isNewBest) {
-            overlayNote.textContent = '새로운 최고점수를 달성했습니다!';
+            overlayNote.textContent = '새로운 최고점수를 달성했습니다!' + comboSummary;
             overlayNote.classList.add('is-new-record');
           } else if (inTop3) {
-            overlayNote.textContent = '명예의 전당 Top 3에 기록되었습니다.';
+            overlayNote.textContent = '명예의 전당 Top 3에 기록되었습니다.' + comboSummary;
             overlayNote.classList.remove('is-new-record');
           } else {
-            overlayNote.textContent = '최고점수(' + state.bestScore + '점)에 다시 도전해 보세요.';
+            overlayNote.textContent =
+              '최고점수(' + state.bestScore + '점)에 다시 도전해 보세요.' + comboSummary;
             overlayNote.classList.remove('is-new-record');
           }
 
           boardOverlay.classList.add('is-visible');
           boardOverlay.setAttribute('aria-hidden', 'false');
+        }
+
+        function renderComboEffects() {
+          if (boardStage) {
+            boardStage.classList.toggle('is-fever-board', state.status === 'PLAYING' && state.combo >= 5);
+          }
+
+          if (!comboStatusText) return;
+          comboStatusText.classList.remove('combo-active-label', 'is-fever');
+
+          if (state.status !== 'PLAYING') {
+            comboStatusText.textContent = '연속으로 두더지를 잡으면 보너스 점수가 붙습니다';
+            return;
+          }
+
+          if (state.combo >= 2) {
+            var bonus = getComboBonus(state.combo);
+            comboStatusText.classList.add('combo-active-label');
+            if (state.combo >= 5) {
+              comboStatusText.classList.add('is-fever');
+            }
+            comboStatusText.textContent =
+              bonus > 0
+                ? '현재 ' + state.combo + '연속 콤보 · 보너스 +' + bonus + '점 적용 중'
+                : '현재 ' + state.combo + '연속 콤보 (3연속부터 보너스)';
+          } else {
+            comboStatusText.textContent = '연속으로 두더지를 잡으면 보너스 점수가 붙습니다';
+          }
         }
 
         function renderHud() {
@@ -1619,11 +2016,28 @@
           } else {
             scoreDisplay.classList.remove('is-record');
           }
+
+          renderComboEffects();
         }
 
         function renderControls() {
           var isPlaying = state.status === 'PLAYING';
+          var preset = getActivePreset();
           nicknameInput.disabled = isPlaying;
+
+          if (difficultyHint) {
+            difficultyHint.textContent = preset.label + ' · ' + preset.shortLabel + '마다 등장';
+          }
+          if (ruleIntervalText) {
+            ruleIntervalText.textContent = preset.shortLabel + ' 간격 등장';
+          }
+
+          difficultyButtons.forEach(function (btn) {
+            var isSelected = btn.dataset.difficulty === state.difficulty;
+            btn.classList.toggle('is-active', isSelected);
+            btn.setAttribute('aria-pressed', String(isSelected));
+            btn.disabled = isPlaying;
+          });
 
           if (isPlaying) {
             startBtn.textContent = '다시 시작';
@@ -1704,6 +2118,17 @@
         nicknameInput.addEventListener('input', function () {
           state.nickname = nicknameInput.value.trim();
           writeStorage(STORAGE_KEYS.NICKNAME, state.nickname);
+        });
+
+        difficultyButtons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (state.status === 'PLAYING') return;
+            var nextDiff = btn.dataset.difficulty;
+            if (!DIFFICULTY_PRESETS[nextDiff]) return;
+            state.difficulty = nextDiff;
+            writeStorage(STORAGE_KEYS.DIFFICULTY, state.difficulty);
+            renderControls();
+          });
         });
 
         soundToggleBtn.addEventListener('click', function () {
